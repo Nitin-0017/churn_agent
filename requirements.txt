@@ -1,0 +1,10 @@
+streamlit
+pandas
+scikit-learn
+joblib
+langchain
+langchain-community
+langchain-groq
+chromadb
+sentence-transformers
+python-dotenv
