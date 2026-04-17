@@ -126,7 +126,7 @@ st.title(" Customer Churn Prediction Agent")
 col1, col2 = st.columns([1,2])
 
 with col1:
-    st.subheader("📋 Customer Details")
+    st.subheader("Customer Details")
 
     age = st.number_input("Age", 18, 100)
     tenure = st.number_input("Tenure", 0, 20)
