@@ -5,8 +5,6 @@ import os
 
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-from langchain_community.vectorstores import Chroma
-from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
 load_dotenv()
@@ -29,6 +27,7 @@ num_cols = ['Age', 'Tenure', 'Usage Frequency',
 
 llm = ChatGroq(model="llama-3.1-8b-instant")
 
+
 documents = [
     "Customers with high support calls are likely to churn",
     "Low tenure increases churn risk",
@@ -37,31 +36,42 @@ documents = [
     "Loyal customers with high tenure and usage have low churn risk"
 ]
 
-embedding = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-vector_db = Chroma.from_texts(documents, embedding)
-
 def get_insights(query):
-    results = vector_db.similarity_search(query, k=3)
-    return " ".join(list(set([r.page_content for r in results])))
+
+    relevant = []
+
+    if "support" in query:
+        relevant.append(documents[0])
+    if "tenure" in query:
+        relevant.append(documents[1])
+    if "payment" in query:
+        relevant.append(documents[2])
+    if "usage" in query:
+        relevant.append(documents[3])
+
+    if not relevant:
+        relevant.append(documents[4])
+
+    return " ".join(relevant)
 
 
 def create_query(input_df):
     query_parts = []
 
     if input_df["Support Calls"].values[0] > 3:
-        query_parts.append("high support calls churn")
+        query_parts.append("support")
 
     if input_df["Tenure"].values[0] < 3:
-        query_parts.append("low tenure churn")
+        query_parts.append("tenure")
 
     if input_df["Usage Frequency"].values[0] < 3:
-        query_parts.append("low usage churn")
+        query_parts.append("usage")
 
     if input_df["Payment Delay"].values[0] > 5:
-        query_parts.append("payment delay churn")
+        query_parts.append("payment")
 
     if not query_parts:
-        query_parts.append("loyal customer behavior")
+        query_parts.append("loyal")
 
     return " ".join(query_parts)
 
@@ -69,6 +79,7 @@ def create_query(input_df):
 def predict_churn(input_df):
     input_df = pd.get_dummies(input_df)
     input_df = input_df.reindex(columns=features, fill_value=0)
+
     input_df[num_cols] = scaler.transform(input_df[num_cols])
 
     prob = model.predict_proba(input_df)[0][1]
@@ -110,12 +121,12 @@ def generate_advice(pred, prob, insights):
     return response.content
 
 
-st.title("Customer Churn Prediction Agent")
+st.title(" Customer Churn Prediction Agent")
 
 col1, col2 = st.columns([1,2])
 
 with col1:
-    st.subheader("Customer Details")
+    st.subheader("📋 Customer Details")
 
     age = st.number_input("Age", 18, 100)
     tenure = st.number_input("Tenure", 0, 20)
@@ -129,10 +140,10 @@ with col1:
     sub = st.selectbox("Subscription Type", ["Basic", "Standard", "Premium"])
     contract = st.selectbox("Contract Length", ["Monthly", "Quarterly", "Yearly"])
 
-    predict_btn = st.button("Predict Churn")
+    predict_btn = st.button(" Predict Churn")
 
 with col2:
-    st.subheader("Prediction Result")
+    st.subheader(" Prediction Result")
 
     if predict_btn:
         input_data = pd.DataFrame([{
@@ -150,19 +161,18 @@ with col2:
 
         pred, prob = predict_churn(input_data)
 
-
         query = create_query(input_data)
         insights = get_insights(query)
 
         advice = generate_advice(pred, prob, insights)
 
         st.success("Churn" if pred == 1 else "No Churn")
-        st.write(f"Confidence: {prob*100:.2f}%")
+        st.write(f" Confidence: {prob*100:.2f}%")
 
         st.subheader("Insights")
-        st.write(insights)
+        st.info(insights)
 
-        st.subheader(" AI Recommendations")
+        st.subheader("🤖 AI Recommendations")
         st.write(advice)
 
     else:
